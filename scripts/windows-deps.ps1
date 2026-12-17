@@ -19,6 +19,12 @@ if (-not (Test-Path "$boostRoot\lib\cmake\Boost-1.87.0")) {
     if ((Get-Item $tgz).Length -lt 100MB) { throw 'Boost download looks wrong.' }
     & "$env:SystemRoot\System32\tar.exe" -xzf $tgz -C $env:RUNNER_TEMP
     if ($LASTEXITCODE -ne 0) { throw 'Extracting Boost failed.' }
+    # bootstrap/b2 need cl.exe on PATH: enter the VS x64 developer shell for this step.
+    $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * `
+        -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+    if (-not $vs) { throw 'Visual Studio with C++ tools not found.' }
+    Import-Module (Join-Path $vs 'Common7\Tools\Microsoft.VisualStudio.DevShell.dll')
+    Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'
     Push-Location (Join-Path $env:RUNNER_TEMP 'boost_1_87_0')
     try {
         & .\bootstrap.bat msvc
