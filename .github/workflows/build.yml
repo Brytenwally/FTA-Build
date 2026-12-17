@@ -1,0 +1,214 @@
+name: build
+
+# Builds the From The Ashes server: AzerothCore_FTA (core + NPCbots + custom modules)
+# with mod-playerbots-FTA placed in modules/mod-playerbots.
+#
+# - Every push to main and every manual run builds Linux (fast, cached) and Windows.
+# - A manual run with "release" ticked, or a pushed tag v*, publishes the packages as a GitHub release.
+# - The core or module repos can start a build with a repository_dispatch event of type "build".
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+    inputs:
+      core_ref:
+        description: 'AzerothCore_FTA branch, tag or commit'
+        default: 'main'
+      module_ref:
+        description: 'mod-playerbots-FTA branch, tag or commit'
+        default: 'master'
+      windows:
+        description: 'Also build Windows (slow)'
+        type: boolean
+        default: true
+      release:
+        description: 'Publish the packages as a GitHub release'
+        type: boolean
+        default: false
+  repository_dispatch:
+    types: [ build ]
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+env:
+  CORE_REPO: Brytenwally/AzerothCore_FTA
+  MODULE_REPO: Brytenwally/mod-playerbots-FTA
+  CORE_REF: ${{ inputs.core_ref || github.event.client_payload.core_ref || 'main' }}
+  MODULE_REF: ${{ inputs.module_ref || github.event.client_payload.module_ref || 'master' }}
+
+jobs:
+  linux:
+    name: linux (ubuntu-24.04, clang)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 3G
+      CCACHE_COMPRESS: 'true'
+    steps:
+      - name: Checkout core
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.CORE_REPO }}
+          ref: ${{ env.CORE_REF }}
+          path: core
+
+      - name: Checkout mod-playerbots
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.MODULE_REPO }}
+          ref: ${{ env.MODULE_REF }}
+          path: core/modules/mod-playerbots
+
+      - name: Checkout build scripts
+        uses: actions/checkout@v4
+        with:
+          path: fta-build
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ccache cmake ninja-build clang \
+            libmysqlclient-dev libssl-dev libbz2-dev libreadline-dev libncurses-dev libboost-all-dev
+
+      - name: Restore compiler cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/.ccache
+          key: ccache-linux-${{ github.run_id }}
+          restore-keys: ccache-linux-
+
+      - name: Configure
+        run: >
+          cmake -S core -B build -G Ninja
+          -DCMAKE_BUILD_TYPE=Release
+          -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++
+          -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          -DCMAKE_INSTALL_PREFIX=${{ github.workspace }}/server
+          -DSCRIPTS=static -DMODULES=static -DTOOLS_BUILD=none -DBUILD_TESTING=OFF -DUSE_COREPCH=OFF -DUSE_SCRIPTPCH=OFF
+
+      - name: Build
+        # -k 0 keeps going after an error, so one run lists every missing hook at once.
+        run: cmake --build build --parallel 4 -- -k 0 2>&1 | tee build.log; exit ${PIPESTATUS[0]}
+
+      - name: Error summary
+        if: failure()
+        run: |
+          echo '## Build errors' >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          grep -E 'error:' build.log | sed 's|.*/core/||' | sort -u | head -300 >> "$GITHUB_STEP_SUMMARY" || true
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log-linux
+          path: build.log
+          if-no-files-found: ignore
+
+      - name: Package
+        run: |
+          cmake --install build
+          bash fta-build/scripts/package-extras.sh core server
+          tar -C server -czf FTA-server-linux-x64.tar.gz .
+
+      - name: Upload package
+        uses: actions/upload-artifact@v4
+        with:
+          name: FTA-server-linux-x64
+          path: FTA-server-linux-x64.tar.gz
+
+  windows:
+    name: windows (MSVC 2022)
+    needs: linux   # skip the slow Windows build while the code does not compile
+    if: github.event_name != 'workflow_dispatch' || inputs.windows
+    runs-on: windows-2022
+    timeout-minutes: 360
+    env:
+      BOOST_ROOT: C:\local\boost_1_87_0
+    steps:
+      - name: Checkout core
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.CORE_REPO }}
+          ref: ${{ env.CORE_REF }}
+          path: core
+
+      - name: Checkout mod-playerbots
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.MODULE_REPO }}
+          ref: ${{ env.MODULE_REF }}
+          path: core/modules/mod-playerbots
+
+      - name: Checkout build scripts
+        uses: actions/checkout@v4
+        with:
+          path: fta-build
+
+      - name: Cache Boost and MySQL
+        uses: actions/cache@v4
+        with:
+          path: |
+            C:\local\boost_1_87_0
+            C:\tools\mysql\current
+          key: winbuild-deps:boost-1.87.0:mysql-8.4.9
+
+      - name: Install Boost, MySQL client, find OpenSSL
+        shell: pwsh
+        run: ./fta-build/scripts/windows-deps.ps1
+
+      - name: Configure
+        shell: pwsh
+        # Short build path: MSBuild breaks on long object paths.
+        run: >
+          cmake -S core -B C:\b -G "Visual Studio 17 2022" -A x64
+          -DCMAKE_INSTALL_PREFIX=C:\server
+          -DBOOST_ROOT="$env:BOOST_ROOT" -DMYSQL_ROOT_DIR=C:\tools\mysql\current -DOPENSSL_ROOT_DIR="$env:OPENSSL_ROOT_DIR"
+          -DSCRIPTS=static -DMODULES=static -DTOOLS_BUILD=none -DBUILD_TESTING=OFF
+
+      - name: Build
+        shell: pwsh
+        run: cmake --build C:\b --config Release --parallel 4 -- /m /p:CL_MPCount=2 /nologo /v:minimal
+
+      - name: Package
+        shell: pwsh
+        run: |
+          cmake --install C:\b --config Release
+          ./fta-build/scripts/windows-package.ps1 -Server C:\server -Core core
+          Compress-Archive -Path C:\server\* -DestinationPath FTA-server-windows-x64.zip
+
+      - name: Upload package
+        uses: actions/upload-artifact@v4
+        with:
+          name: FTA-server-windows-x64
+          path: FTA-server-windows-x64.zip
+
+  release:
+    name: release
+    needs: [ linux, windows ]
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.release)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: FTA-server-*
+          merge-multiple: true
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          case "$GITHUB_REF" in refs/tags/*) ;; *) tag="build-$(date -u +%Y%m%d)-${GITHUB_RUN_NUMBER}" ;; esac
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --title "FTA server $tag" \
+            --notes "Core: $CORE_REPO@$CORE_REF, playerbots: $MODULE_REPO@$MODULE_REF" \
+            FTA-server-linux-x64.tar.gz FTA-server-windows-x64.zip
