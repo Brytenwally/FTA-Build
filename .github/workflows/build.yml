@@ -170,6 +170,12 @@ jobs:
 
       - name: Configure
         shell: pwsh
+        # Release optimisations plus debug symbols (worldserver.pdb), so crash reports in Crashes\
+        # show function names. CMake appends these env flags to its MSVC defaults on first configure.
+        env:
+          CFLAGS: /Zi
+          CXXFLAGS: /Zi
+          LDFLAGS: /DEBUG:FULL /OPT:REF /OPT:ICF
         # Short build path: MSBuild breaks on long object paths.
         run: >
           cmake -S core -B C:\b -G "Visual Studio 17 2022" -A x64
@@ -194,6 +200,21 @@ jobs:
           name: FTA-server-windows-x64
           path: FTA-server-windows-x64.zip
 
+      - name: Package debug symbols
+        shell: pwsh
+        # Put worldserver.pdb next to worldserver.exe: crash reports then name functions and lines.
+        run: |
+          $pdb = Get-ChildItem -Path C:\b -Recurse -Filter worldserver.pdb | Sort-Object Length -Descending | Select-Object -First 1
+          if (-not $pdb) { throw 'worldserver.pdb was not produced.' }
+          Write-Host "PDB: $($pdb.FullName) ($([math]::Round($pdb.Length / 1MB)) MB)"
+          Compress-Archive -Path $pdb.FullName -DestinationPath FTA-server-windows-x64-pdb.zip
+
+      - name: Upload debug symbols
+        uses: actions/upload-artifact@v4
+        with:
+          name: FTA-server-windows-x64-pdb
+          path: FTA-server-windows-x64-pdb.zip
+
   release:
     name: release
     needs: [ linux, windows ]
@@ -213,4 +234,4 @@ jobs:
           case "$GITHUB_REF" in refs/tags/*) ;; *) tag="build-$(date -u +%Y%m%d)-${GITHUB_RUN_NUMBER}" ;; esac
           gh release create "$tag" --repo "$GITHUB_REPOSITORY" --title "FTA server $tag" \
             --notes "Core: $CORE_REPO@$CORE_REF, playerbots: $MODULE_REPO@$MODULE_REF" \
-            FTA-server-linux-x64.tar.gz FTA-server-windows-x64.zip
+            FTA-server-linux-x64.tar.gz FTA-server-windows-x64.zip FTA-server-windows-x64-pdb.zip
