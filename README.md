@@ -37,3 +37,8 @@ worldserver uses), so running it again only applies new files. Base files whose 
 exists are recorded instead of run, so bot names in use are not wiped. The MySQL password is
 asked at run time and never stored; edit the `$Settings` block at the top for other user or
 database names.
+
+If `acore` may not create `acore_playerbots` and the bundled MySQL's root password is unknown,
+stop MySQL and run `tools/fix-playerbots-db-access.bat` once (place it in the server pack folder).
+It starts the pack's `mysqld` with `--init-file` to create the database and grant `acore` access,
+then shuts MySQL down. Root's password is neither needed nor changed.

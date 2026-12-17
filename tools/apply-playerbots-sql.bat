@@ -120,6 +120,7 @@ function Initialize-PlayerbotsDb([string]$Db) {
     Say "  MySQL user '$grantUser'@'$grantHost' may not create or use $Db." Yellow
     Say '  An admin login (usually root) can create it and grant access. This is done once.' Yellow
 
+    Say '  No admin password (portable MySQL)? Close this, stop MySQL and run fix-playerbots-db-access.bat instead.' DarkGray
     $adminUser = if ($env:FTA_ADMIN_USER) { $env:FTA_ADMIN_USER } else { Read-Host '  Admin user [root]' }
     if (-not $adminUser) { $adminUser = 'root' }
     $adminPassword = if ($env:FTA_ADMIN_PASSWORD -ne $null) { $env:FTA_ADMIN_PASSWORD } else { Read-Password "  Password for MySQL user '$adminUser'" }
@@ -131,7 +132,8 @@ function Initialize-PlayerbotsDb([string]$Db) {
     finally { Remove-Item -Force $adminFile -ErrorAction SilentlyContinue }
     if (-not $g.Ok) {
         Say ("  " + ($g.Lines -join ' ')) Red
-        Fail ("Could not create $Db as '$adminUser'. Run this as a MySQL admin, then start this script again:`n" +
+        Fail ("Could not create $Db as '$adminUser'. Without an admin password, stop MySQL and run`n" +
+              "fix-playerbots-db-access.bat (next to this file). Or run this as a MySQL admin, then start this script again:`n" +
               "    $create;`n    GRANT ALL PRIVILEGES ON ``$Db``.* TO '$grantUser'@'$grantHost';")
     }
     Say "  Created $Db and granted '$grantUser'@'$grantHost' access." Green

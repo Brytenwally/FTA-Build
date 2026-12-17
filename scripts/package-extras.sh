@@ -24,5 +24,8 @@ From The Ashes server build.
 - apply-playerbots-sql.bat (Windows): downloads the latest playerbots SQL and applies it to
   acore_playerbots, acore_world and acore_characters. Safe to run again; edit its settings block
   if your MySQL user or database names differ.
+- fix-playerbots-db-access.bat (Windows, bundled MySQL): if acore may not create acore_playerbots and
+  the root password is unknown, stop MySQL and run this once. It creates the database and grants acore
+  access via MySQL's --init-file, without needing or changing the root password.
 - Game data (dbc, maps, vmaps, mmaps) is not included: set DataDir to your extracted data.
 TXT
