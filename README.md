@@ -23,3 +23,17 @@ compile error in its summary page. Windows only builds once Linux passes.
 
 Copy each `*.conf.dist` to `*.conf`, set the database settings, and set `SourceDirectory` in
 `worldserver.conf` to the `source` folder. Game data (dbc, maps, vmaps, mmaps) is not included.
+
+## Playerbots SQL (Windows)
+
+`tools/apply-playerbots-sql.bat` (also shipped in the server packages) downloads the latest
+playerbots SQL from mod-playerbots-FTA and applies it with `mysql.exe`:
+
+- `acore_playerbots`: created if missing, filled from the base files when empty, then updated.
+- `acore_world` and `acore_characters`: the playerbots tables and updates.
+
+Every applied file is recorded in that database's `updates` table (same name and SHA1 the
+worldserver uses), so running it again only applies new files. Base files whose table already
+exists are recorded instead of run, so bot names in use are not wiped. The MySQL password is
+asked at run time and never stored; edit the `$Settings` block at the top for other user or
+database names.
