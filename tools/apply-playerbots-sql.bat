@@ -68,8 +68,8 @@ function Find-MySql {
 $script:OptionFile = $null
 
 function Invoke-MySql {
-    param([string]$Database, [string]$Query, [switch]$Raw)
-    $cliArgs = @("--defaults-extra-file=$script:OptionFile", '--default-character-set=utf8mb4', '--batch', '--skip-column-names')
+    param([string]$Database, [string]$Query, [switch]$Raw, [string]$OptionFile = $script:OptionFile)
+    $cliArgs = @("--defaults-extra-file=$OptionFile", '--default-character-set=utf8mb4', '--batch', '--skip-column-names')
     if ($Database) { $cliArgs += "--database=$Database" }
     $cliArgs += @('-e', $Query)
     # Windows PowerShell 5.1 turns native stderr into errors; keep going and judge by the exit code.
@@ -94,6 +94,49 @@ function Invoke-MySqlFile([string]$Database, [string]$Path) {
         -RedirectStandardOutput $outFile -RedirectStandardError $errFile -NoNewWindow -Wait -PassThru
     $lines = @(Get-Content -Path $errFile -ErrorAction SilentlyContinue) + @(Get-Content -Path $outFile -ErrorAction SilentlyContinue)
     return [pscustomobject]@{ Ok = ($p.ExitCode -eq 0); Lines = @($lines | Where-Object { $_ }) }
+}
+
+function New-OptionFile([string]$Path, [string]$User, [string]$Password) {
+    $escaped = $Password -replace '\\', '\\' -replace '"', '\"'
+    [IO.File]::WriteAllText($Path, "[client]`nhost=$($Settings.Host)`nport=$($Settings.Port)`nuser=$User`npassword=`"$escaped`"`n")
+}
+
+function Read-Password([string]$Prompt) {
+    $secure = Read-Host $Prompt -AsSecureString
+    return [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure))
+}
+
+# Creates the playerbots database and gives the configured user access to it, using an admin
+# login (asked once, not stored) when that user lacks the CREATE/GRANT rights.
+function Initialize-PlayerbotsDb([string]$Db) {
+    $create = "CREATE DATABASE IF NOT EXISTS ``$Db`` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci"
+    $r = Invoke-MySql -Query "$create; USE ``$Db``;" -Raw
+    if ($r.Ok) { return }
+    if (($r.Lines -join ' ') -notmatch 'ERROR (1044|1142|1227)') { Fail ("Cannot create or open ${Db}: " + ($r.Lines -join ' ')) }
+
+    $account = @(Invoke-MySql -Query 'SELECT CURRENT_USER()')[0]
+    $at = $account.LastIndexOf('@')
+    $grantUser = $account.Substring(0, $at); $grantHost = $account.Substring($at + 1)
+    Say "  MySQL user '$grantUser'@'$grantHost' may not create or use $Db." Yellow
+    Say '  An admin login (usually root) can create it and grant access. This is done once.' Yellow
+
+    $adminUser = if ($env:FTA_ADMIN_USER) { $env:FTA_ADMIN_USER } else { Read-Host '  Admin user [root]' }
+    if (-not $adminUser) { $adminUser = 'root' }
+    $adminPassword = if ($env:FTA_ADMIN_PASSWORD -ne $null) { $env:FTA_ADMIN_PASSWORD } else { Read-Password "  Password for MySQL user '$adminUser'" }
+    $adminFile = Join-Path $work 'admin.cnf'
+    New-OptionFile $adminFile $adminUser $adminPassword
+    try {
+        $g = Invoke-MySql -OptionFile $adminFile -Raw -Query "$create; GRANT ALL PRIVILEGES ON ``$Db``.* TO '$grantUser'@'$grantHost';"
+    }
+    finally { Remove-Item -Force $adminFile -ErrorAction SilentlyContinue }
+    if (-not $g.Ok) {
+        Say ("  " + ($g.Lines -join ' ')) Red
+        Fail ("Could not create $Db as '$adminUser'. Run this as a MySQL admin, then start this script again:`n" +
+              "    $create;`n    GRANT ALL PRIVILEGES ON ``$Db``.* TO '$grantUser'@'$grantHost';")
+    }
+    Say "  Created $Db and granted '$grantUser'@'$grantHost' access." Green
+    $r = Invoke-MySql -Query "USE ``$Db``;" -Raw
+    if (-not $r.Ok) { Fail ("Still no access to ${Db}: " + ($r.Lines -join ' ')) }
 }
 
 function Test-Table([string]$Database, [string]$Table) {
@@ -175,16 +218,12 @@ $script:MySql = Find-MySql
 Say "  mysql: $script:MySql" DarkGray
 
 if ($env:FTA_DB_PASSWORD -ne $null) { $password = $env:FTA_DB_PASSWORD }
-else {
-    $secure = Read-Host "  Password for MySQL user '$($Settings.User)'" -AsSecureString
-    $password = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure))
-}
+else { $password = Read-Password "  Password for MySQL user '$($Settings.User)'" }
 
 $work = Join-Path ([IO.Path]::GetTempPath()) ("fta-playerbots-sql-" + [Guid]::NewGuid().ToString('N').Substring(0, 8))
 New-Item -ItemType Directory -Path $work | Out-Null
 $script:OptionFile = Join-Path $work 'client.cnf'
-$escaped = $password -replace '\\', '\\' -replace '"', '\"'
-[IO.File]::WriteAllText($script:OptionFile, "[client]`nhost=$($Settings.Host)`nport=$($Settings.Port)`nuser=$($Settings.User)`npassword=`"$escaped`"`n")
+New-OptionFile $script:OptionFile $Settings.User $password
 
 try {
     # Connection check
@@ -210,7 +249,7 @@ try {
     $pb = $Settings.PlayerbotsDb
     Say ''
     Say "  [$pb]" Cyan
-    Invoke-MySql -Query "CREATE DATABASE IF NOT EXISTS ``$pb`` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci" | Out-Null
+    Initialize-PlayerbotsDb $pb
     $tableCount = Get-Count "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA='$pb'"
     if ($tableCount -eq 0) {
         Say '  Empty database: applying base files.'
@@ -241,6 +280,9 @@ try {
 
     Say ''
     Say '  Done. Playerbots SQL is up to date.' Green
+}
+catch {
+    Fail $_.Exception.Message
 }
 finally {
     Remove-Item -Recurse -Force -Path $work -ErrorAction SilentlyContinue
