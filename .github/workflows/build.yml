@@ -162,7 +162,7 @@ jobs:
           path: |
             C:\local\boost_1_87_0
             C:\tools\mysql\current
-          key: winbuild-deps:boost-1.87.0:mysql-8.4.9
+          key: winbuild-deps:boost-1.87.0-src:mysql-8.4.9
 
       - name: Install Boost, MySQL client, find OpenSSL
         shell: pwsh
@@ -174,7 +174,7 @@ jobs:
         run: >
           cmake -S core -B C:\b -G "Visual Studio 17 2022" -A x64
           -DCMAKE_INSTALL_PREFIX=C:\server
-          -DBOOST_ROOT="$env:BOOST_ROOT" -DMYSQL_ROOT_DIR=C:\tools\mysql\current -DOPENSSL_ROOT_DIR="$env:OPENSSL_ROOT_DIR"
+          -DBOOST_ROOT="$env:BOOST_ROOT" -DBoost_DIR="$env:BOOST_ROOT\lib\cmake\Boost-1.87.0" -DMYSQL_ROOT_DIR=C:\tools\mysql\current -DOPENSSL_ROOT_DIR="$env:OPENSSL_ROOT_DIR"
           -DSCRIPTS=static -DMODULES=static -DTOOLS_BUILD=none -DBUILD_TESTING=OFF
 
       - name: Build
