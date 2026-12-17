@@ -52,6 +52,8 @@ jobs:
       CCACHE_DIR: ${{ github.workspace }}/.ccache
       CCACHE_MAXSIZE: 3G
       CCACHE_COMPRESS: 'true'
+      # The core's scripts rely on precompiled headers for some includes, so PCH stays on.
+      CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
     steps:
       - name: Checkout core
         uses: actions/checkout@v4
@@ -92,7 +94,7 @@ jobs:
           -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++
           -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           -DCMAKE_INSTALL_PREFIX=${{ github.workspace }}/server
-          -DSCRIPTS=static -DMODULES=static -DTOOLS_BUILD=none -DBUILD_TESTING=OFF -DUSE_COREPCH=OFF -DUSE_SCRIPTPCH=OFF
+          -DSCRIPTS=static -DMODULES=static -DTOOLS_BUILD=none -DBUILD_TESTING=OFF
 
       - name: Build
         # -k 0 keeps going after an error, so one run lists every missing hook at once.
