@@ -3,9 +3,15 @@
 # Same recipe as the core's own windows_build.yml.
 $ErrorActionPreference = 'Stop'
 
+# curl.exe follows SourceForge's https -> http mirror redirect, which Invoke-WebRequest refuses.
+function Get-File([string]$Uri, [string]$OutFile) {
+    & curl.exe -fsSL --retry 5 --retry-delay 10 --retry-all-errors -A 'Mozilla/5.0' -o $OutFile $Uri
+    if ($LASTEXITCODE -ne 0) { throw "Download failed ($LASTEXITCODE): $Uri" }
+}
+
 if (-not (Test-Path 'C:\local\boost_1_87_0\boost')) {
     $exe = Join-Path $env:RUNNER_TEMP 'boost.exe'
-    Invoke-WebRequest -Uri 'https://master.dl.sourceforge.net/project/boost/boost-binaries/1.87.0/boost_1_87_0-msvc-14.3-64.exe?viasf=1' -OutFile $exe
+    Get-File 'https://master.dl.sourceforge.net/project/boost/boost-binaries/1.87.0/boost_1_87_0-msvc-14.3-64.exe?viasf=1' $exe
     if ((Get-Item $exe).Length -lt 50MB) { throw 'Boost download looks wrong (an HTML page?).' }
     $p = Start-Process -FilePath $exe -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/DIR=C:\local\boost_1_87_0' -Wait -PassThru
     if ($p.ExitCode -ne 0) { throw "Boost installer failed ($($p.ExitCode))." }
@@ -14,7 +20,7 @@ if (-not (Test-Path 'C:\local\boost_1_87_0\boost')) {
 
 if (-not (Test-Path 'C:\tools\mysql\current\lib\mysqlclient.lib')) {
     $zip = Join-Path $env:RUNNER_TEMP 'mysql.zip'
-    Invoke-WebRequest -Uri 'https://cdn.mysql.com/archives/mysql-8.4/mysql-8.4.9-winx64.zip' -OutFile $zip -UserAgent 'Mozilla/5.0'
+    Get-File 'https://cdn.mysql.com/archives/mysql-8.4/mysql-8.4.9-winx64.zip' $zip
     if ((Get-Item $zip).Length -lt 50MB) { throw 'MySQL download looks wrong.' }
     New-Item -ItemType Directory -Force -Path 'C:\tools\mysql' | Out-Null
     Expand-Archive -Path $zip -DestinationPath 'C:\tools\mysql' -Force
