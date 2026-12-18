@@ -1,7 +1,8 @@
 name: build
 
 # Builds the From The Ashes server: AzerothCore_FTA (core + NPCbots + custom modules)
-# with mod-playerbots-FTA placed in modules/mod-playerbots.
+# with mod-playerbots-FTA placed in modules/mod-playerbots and COA-classes-FTA
+# (the Conquest of Azeroth classes) in modules/mod-coa-classes.
 #
 # - Every push to main and every manual run builds Linux (fast, cached) and Windows.
 # - A manual run with "release" ticked, or a pushed tag v*, publishes the packages as a GitHub release.
@@ -19,6 +20,9 @@ on:
       module_ref:
         description: 'mod-playerbots-FTA branch, tag or commit'
         default: 'master'
+      coa_ref:
+        description: 'COA-classes-FTA branch, tag or commit'
+        default: 'main'
       windows:
         description: 'Also build Windows (slow)'
         type: boolean
@@ -42,6 +46,8 @@ env:
   MODULE_REPO: Brytenwally/mod-playerbots-FTA
   CORE_REF: ${{ inputs.core_ref || github.event.client_payload.core_ref || 'main' }}
   MODULE_REF: ${{ inputs.module_ref || github.event.client_payload.module_ref || 'master' }}
+  COA_REPO: Brytenwally/COA-classes-FTA
+  COA_REF: ${{ inputs.coa_ref || github.event.client_payload.coa_ref || 'main' }}
 
 jobs:
   linux:
@@ -68,6 +74,13 @@ jobs:
           repository: ${{ env.MODULE_REPO }}
           ref: ${{ env.MODULE_REF }}
           path: core/modules/mod-playerbots
+
+      - name: Checkout mod-coa-classes
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.COA_REPO }}
+          ref: ${{ env.COA_REF }}
+          path: core/modules/mod-coa-classes
 
       - name: Checkout build scripts
         uses: actions/checkout@v4
@@ -150,6 +163,13 @@ jobs:
           repository: ${{ env.MODULE_REPO }}
           ref: ${{ env.MODULE_REF }}
           path: core/modules/mod-playerbots
+
+      - name: Checkout mod-coa-classes
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.COA_REPO }}
+          ref: ${{ env.COA_REF }}
+          path: core/modules/mod-coa-classes
 
       - name: Checkout build scripts
         uses: actions/checkout@v4

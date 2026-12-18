@@ -2,12 +2,14 @@
 
 Builds the From The Ashes server on GitHub Actions:
 [AzerothCore_FTA](https://github.com/Brytenwally/AzerothCore_FTA) with
-[mod-playerbots-FTA](https://github.com/Brytenwally/mod-playerbots-FTA) in `modules/mod-playerbots`.
+[mod-playerbots-FTA](https://github.com/Brytenwally/mod-playerbots-FTA) in `modules/mod-playerbots` and
+[COA-classes-FTA](https://github.com/Brytenwally/COA-classes-FTA) (the Conquest of Azeroth classes) in
+`modules/mod-coa-classes`.
 
 ## Running a build
 
 - **Automatically**: every push to `main` here.
-- **By hand**: Actions → build → Run workflow. You can pick the core and playerbots branch or commit,
+- **By hand**: Actions → build → Run workflow. You can pick the core, playerbots and CoA classes branch or commit,
   skip Windows, and tick **release** to publish the result.
 - **Release**: tick *release* in a manual run, or push a tag such as `v1.0`.
 
