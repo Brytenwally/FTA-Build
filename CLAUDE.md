@@ -28,7 +28,8 @@ The full project notes (rules, class IDs, data pipeline, CI, the user's PC) are 
 
 - `.github/workflows/build.yml`: Linux build first (clang, ccache, keeps going after errors and lists them in
   the run summary), then Windows (MSVC 2022), then a release when asked. Inputs: `windows`, `release`,
-  `core_ref`, `module_ref`, `coa_ref`. A new run cancels older ones.
+  `core_ref`, `module_ref`, `coa_ref`. A new run cancels older ones, and a push to this repo starts a run
+  (Markdown-only pushes do not), so avoid pushing here while a build you need is running.
 - Start a run: `gh api -X POST repos/Brytenwally/FTA-Build/actions/workflows/build.yml/dispatches -f ref=main -f 'inputs[windows]=true'`
   (add `-f 'inputs[release]=true'` for a release; COA-classes-FTA's `make-package.bat` downloads the latest
   release's `FTA-server-windows-x64.zip`).

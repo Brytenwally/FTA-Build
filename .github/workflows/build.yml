@@ -4,7 +4,7 @@ name: build
 # with mod-playerbots-FTA placed in modules/mod-playerbots and COA-classes-FTA
 # (the Conquest of Azeroth classes) in modules/mod-coa-classes.
 #
-# - Every push to main and every manual run builds Linux (fast, cached) and Windows.
+# - Every push to main (except Markdown-only changes) and every manual run builds Linux (fast, cached) and Windows.
 # - A manual run with "release" ticked, or a pushed tag v*, publishes the packages as a GitHub release.
 # - The core or module repos can start a build with a repository_dispatch event of type "build".
 
@@ -12,6 +12,7 @@ on:
   push:
     branches: [ main ]
     tags: [ 'v*' ]
+    paths-ignore: [ '**.md' ]  # notes only: no build
   workflow_dispatch:
     inputs:
       core_ref:
