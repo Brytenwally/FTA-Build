@@ -3,16 +3,34 @@
 ## Branch rule
 
 Commit and push every change directly to the default branch of each repository: `main` for
-AzerothCore_FTA and FTA-Build, `master` for mod-playerbots-FTA. Do not create feature branches
-or pull requests.
+AzerothCore_FTA, FTA-Build and COA-classes-FTA, `master` for mod-playerbots-FTA. Do not create
+feature branches or pull requests.
 
 ## The From The Ashes repositories
 
-- [AzerothCore_FTA](https://github.com/Brytenwally/AzerothCore_FTA): the core (AzerothCore + NPCbots + custom modules).
-- [mod-playerbots-FTA](https://github.com/Brytenwally/mod-playerbots-FTA): playerbots, built in `modules/mod-playerbots` of the core.
-- [FTA-Build](https://github.com/Brytenwally/FTA-Build): GitHub Actions that build both together and publish releases.
+- [AzerothCore_FTA](https://github.com/Brytenwally/AzerothCore_FTA) (`main`): the core (AzerothCore + NPCbots + Eluna + AIO + custom modules).
+- [mod-playerbots-FTA](https://github.com/Brytenwally/mod-playerbots-FTA) (`master`): playerbots, built in `modules/mod-playerbots` of the core.
+- [COA-classes-FTA](https://github.com/Brytenwally/COA-classes-FTA) (`main`): the Conquest of Azeroth classes 12 to 32, built in `modules/mod-coa-classes`.
+- [FTA-Build](https://github.com/Brytenwally/FTA-Build) (`main`): GitHub Actions that build all three together and publish releases.
+- [azerothcore-wotlk-coa](https://github.com/Brytenwally/azerothcore-wotlk-coa): the CoA source, read-only (never push).
+- [mod-playerbots-COAFTA](https://github.com/Brytenwally/mod-playerbots-COAFTA): playerbots for the CoA classes, to be adapted later.
+
+The full project notes (rules, class IDs, data pipeline, CI, the user's PC) are in COA-classes-FTA's
+[CLAUDE.md](https://github.com/Brytenwally/COA-classes-FTA/blob/main/CLAUDE.md).
+
+## Shared rules
+
+- Never write secrets (DB passwords, tokens) into files, commits or output; `.bat` tools never store passwords.
+- Never commit client files or game data; they stay on the user's PC.
+- When a CI build is running, report its errors once it finishes.
 
 ## This repository
 
-- `.github/workflows/build.yml`: Linux build first (ccache, keeps going after errors and lists them in the run summary), then Windows (MSVC 2022), then a release when asked.
-- `scripts/`: Windows dependency install and packaging helpers used by the workflow.
+- `.github/workflows/build.yml`: Linux build first (clang, ccache, keeps going after errors and lists them in
+  the run summary), then Windows (MSVC 2022), then a release when asked. Inputs: `windows`, `release`,
+  `core_ref`, `module_ref`, `coa_ref`. A new run cancels older ones.
+- Start a run: `gh api -X POST repos/Brytenwally/FTA-Build/actions/workflows/build.yml/dispatches -f ref=main -f 'inputs[windows]=true'`
+  (add `-f 'inputs[release]=true'` for a release; COA-classes-FTA's `make-package.bat` downloads the latest
+  release's `FTA-server-windows-x64.zip`).
+- `scripts/`: Windows dependency install and packaging helpers used by the workflow. `tools/` holds
+  `apply-playerbots-sql.bat` and `fix-playerbots-db-access.bat` (shipped in the Windows package) for the bundled MySQL of a repack.
