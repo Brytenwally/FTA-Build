@@ -4,7 +4,8 @@ name: build
 # with mod-playerbots-FTA placed in modules/mod-playerbots and COA-classes-FTA
 # (the Conquest of Azeroth classes) in modules/mod-coa-classes.
 #
-# - Every push to main (except Markdown-only changes) and every manual run builds Linux (fast, cached) and Windows.
+# - Every push to main (except Markdown-only changes) and every manual run builds Windows.
+#   Linux is off for now: only a manual run with "linux" ticked builds it.
 # - A manual run with "release" ticked, or a pushed tag v*, publishes the packages as a GitHub release.
 # - The core or module repos can start a build with a repository_dispatch event of type "build".
 
@@ -24,8 +25,12 @@ on:
       coa_ref:
         description: 'COA-classes-FTA branch, tag or commit'
         default: 'main'
+      linux:
+        description: 'Also build Linux (off for now: the project targets Windows)'
+        type: boolean
+        default: false
       windows:
-        description: 'Also build Windows (slow)'
+        description: 'Build Windows'
         type: boolean
         default: true
       release:
@@ -53,6 +58,7 @@ env:
 jobs:
   linux:
     name: linux (ubuntu-24.04, clang)
+    if: github.event_name == 'workflow_dispatch' && inputs.linux
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     env:
@@ -144,7 +150,6 @@ jobs:
 
   windows:
     name: windows (MSVC 2022)
-    needs: linux   # skip the slow Windows build while the code does not compile
     if: github.event_name != 'workflow_dispatch' || inputs.windows
     runs-on: windows-2022
     timeout-minutes: 360
@@ -206,7 +211,28 @@ jobs:
 
       - name: Build
         shell: pwsh
-        run: cmake --build C:\b --config Release --parallel 4 -- /m /p:CL_MPCount=2 /nologo /v:minimal
+        run: |
+          cmake --build C:\b --config Release --parallel 4 -- /m /p:CL_MPCount=2 /nologo /v:minimal 2>&1 | Tee-Object -FilePath build.log
+          exit $LASTEXITCODE
+
+      - name: Error summary
+        if: failure()
+        shell: pwsh
+        run: |
+          $errors = Select-String -Path build.log -Pattern '\b(error|fatal error) (C|LNK)\d+' -ErrorAction SilentlyContinue |
+            ForEach-Object { ($_.Line -replace '^.*[\\/]core[\\/]', '' -replace '\s*\[[^\]]*\.vcxproj\]\s*$', '').Trim() } |
+            Sort-Object -Unique | Select-Object -First 300
+          Add-Content $env:GITHUB_STEP_SUMMARY "## Build errors`n``````"
+          Add-Content $env:GITHUB_STEP_SUMMARY $errors
+          Add-Content $env:GITHUB_STEP_SUMMARY '```'
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log-windows
+          path: build.log
+          if-no-files-found: ignore
 
       - name: Package
         shell: pwsh
@@ -239,7 +265,10 @@ jobs:
   release:
     name: release
     needs: [ linux, windows ]
-    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.release)
+    # Runs once Windows succeeded; Linux may be skipped (it is off for now) but must not have failed.
+    if: >-
+      !cancelled() && needs.windows.result == 'success' && needs.linux.result != 'failure' &&
+      (startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.release))
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@v4
@@ -255,4 +284,4 @@ jobs:
           case "$GITHUB_REF" in refs/tags/*) ;; *) tag="build-$(date -u +%Y%m%d)-${GITHUB_RUN_NUMBER}" ;; esac
           gh release create "$tag" --repo "$GITHUB_REPOSITORY" --title "FTA server $tag" \
             --notes "Core: $CORE_REPO@$CORE_REF, playerbots: $MODULE_REPO@$MODULE_REF" \
-            FTA-server-linux-x64.tar.gz FTA-server-windows-x64.zip FTA-server-windows-x64-pdb.zip
+            FTA-server-*

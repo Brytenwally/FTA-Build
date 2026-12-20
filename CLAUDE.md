@@ -26,8 +26,9 @@ The full project notes (rules, class IDs, data pipeline, CI, the user's PC) are 
 
 ## This repository
 
-- `.github/workflows/build.yml`: Linux build first (clang, ccache, keeps going after errors and lists them in
-  the run summary), then Windows (MSVC 2022), then a release when asked. Inputs: `windows`, `release`,
+- `.github/workflows/build.yml`: Windows only for now (MSVC 2022; build errors listed in the run summary,
+  `build-log-windows` artifact), then a release when asked. Linux (clang, ccache) is off: the project targets
+  Windows; a manual run with `inputs[linux]=true` still builds it. Inputs: `linux`, `windows`, `release`,
   `core_ref`, `module_ref`, `coa_ref`. A new run cancels older ones, and a push to this repo starts a run
   (Markdown-only pushes do not), so avoid pushing here while a build you need is running.
 - Start a run: `gh api -X POST repos/Brytenwally/FTA-Build/actions/workflows/build.yml/dispatches -f ref=main -f 'inputs[windows]=true'`
