@@ -22,7 +22,9 @@ The full project notes (rules, class IDs, data pipeline, CI, the user's PC) are 
 
 - Never write secrets (DB passwords, tokens) into files, commits or output; `.bat` tools never store passwords.
 - Never commit client files or game data; they stay on the user's PC.
-- When a CI build is running, report its errors once it finishes.
+- After starting a CI build, always keep checking it until it finishes, for up to 3 hours. If it fails, fix the
+  errors, push the fixes and start a new build without asking first, unless the user says otherwise. Then report
+  what happened: the result, the errors and the fixes.
 
 ## This repository
 
