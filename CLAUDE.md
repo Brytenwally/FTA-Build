@@ -25,6 +25,9 @@ The full project notes (rules, class IDs, data pipeline, CI, the user's PC) are 
 - After starting a CI build, always keep checking it until it finishes, for up to 3 hours. If it fails, fix the
   errors, push the fixes and start a new build without asking first, unless the user says otherwise. Then report
   what happened: the result, the errors and the fixes.
+- Keep `CLAUDE.md` up to date as a toolbox: after each successful step add what a future session needs (working
+  commands, findings, pitfalls), without being asked, and correct what turned out wrong or old. The shared toolbox
+  is the `CLAUDE.md` of COA-classes-FTA; keep here only what concerns this repository.
 
 ## This repository
 
