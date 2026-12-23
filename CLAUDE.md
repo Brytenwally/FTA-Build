@@ -3,17 +3,18 @@
 ## Branch rule
 
 Commit and push every change directly to the default branch of each repository: `main` for
-AzerothCore_FTA, FTA-Build and COA-classes-FTA, `master` for mod-playerbots-FTA. Do not create
+AzerothCore_FTA, FTA-Build and COA-classes-FTA, `master` for mod-playerbots-FTA,
+`coa` for mod-playerbots-COAFTA. Do not create
 feature branches or pull requests.
 
 ## The From The Ashes repositories
 
 - [AzerothCore_FTA](https://github.com/Brytenwally/AzerothCore_FTA) (`main`): the core (AzerothCore + NPCbots + Eluna + AIO + custom modules).
-- [mod-playerbots-FTA](https://github.com/Brytenwally/mod-playerbots-FTA) (`master`): playerbots, built in `modules/mod-playerbots` of the core.
+- [mod-playerbots-COAFTA](https://github.com/Brytenwally/mod-playerbots-COAFTA) (`coa`): SquidBots, playerbots for the CoA classes, built in `modules/mod-playerbots` of the core.
+- [mod-playerbots-FTA](https://github.com/Brytenwally/mod-playerbots-FTA) (`master`): the first playerbots port (stock classes only), replaced by SquidBots in the builds.
 - [COA-classes-FTA](https://github.com/Brytenwally/COA-classes-FTA) (`main`): the Conquest of Azeroth classes 12 to 32, built in `modules/mod-coa-classes`.
 - [FTA-Build](https://github.com/Brytenwally/FTA-Build) (`main`): GitHub Actions that build all three together and publish releases.
 - [azerothcore-wotlk-coa](https://github.com/Brytenwally/azerothcore-wotlk-coa): the CoA source, read-only (never push).
-- [mod-playerbots-COAFTA](https://github.com/Brytenwally/mod-playerbots-COAFTA): playerbots for the CoA classes, to be adapted later.
 
 The full project notes (rules, class IDs, data pipeline, CI, the user's PC) are in COA-classes-FTA's
 [CLAUDE.md](https://github.com/Brytenwally/COA-classes-FTA/blob/main/CLAUDE.md).

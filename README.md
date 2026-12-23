@@ -2,7 +2,7 @@
 
 Builds the From The Ashes server on GitHub Actions:
 [AzerothCore_FTA](https://github.com/Brytenwally/AzerothCore_FTA) with
-[mod-playerbots-FTA](https://github.com/Brytenwally/mod-playerbots-FTA) in `modules/mod-playerbots` and
+[mod-playerbots-COAFTA](https://github.com/Brytenwally/mod-playerbots-COAFTA) (SquidBots) in `modules/mod-playerbots` and
 [COA-classes-FTA](https://github.com/Brytenwally/COA-classes-FTA) (the Conquest of Azeroth classes) in
 `modules/mod-coa-classes`.
 
@@ -29,9 +29,10 @@ Copy each `*.conf.dist` to `*.conf`, set the database settings, and set `SourceD
 ## Playerbots SQL (Windows)
 
 `tools/apply-playerbots-sql.bat` (also shipped in the server packages) downloads the latest
-playerbots SQL from mod-playerbots-FTA and applies it with `mysql.exe`:
+playerbots SQL from mod-playerbots-COAFTA and applies it with `mysql.exe`:
 
-- `acore_playerbots`: created if missing, filled from the base files when empty, then updated.
+- `acore_playerbots`: created if missing, filled from the base files when empty, then updated
+  (CoA class rotations and chat lines included).
 - `acore_world` and `acore_characters`: the playerbots tables and updates.
 
 Every applied file is recorded in that database's `updates` table (same name and SHA1 the

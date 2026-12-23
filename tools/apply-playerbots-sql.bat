@@ -13,7 +13,8 @@ exit /b %RC%
 #  Downloads the playerbots SQL from GitHub and applies it to your databases.
 #
 #  - acore_playerbots : created if missing, filled from the base files when
-#                       empty, then brought up to date with the update files.
+#                       empty, then brought up to date with the update files
+#                       and the custom files (CoA class rotations, chat lines).
 #  - acore_world      : playerbots world tables and updates.
 #  - acore_characters : bot name, guild name and arena team name tables.
 #
@@ -27,8 +28,8 @@ exit /b %RC%
 # ---------------------------------------------------------------------------
 
 $Settings = [ordered]@{
-    Repo        = 'Brytenwally/mod-playerbots-FTA'
-    Branch      = 'master'
+    Repo        = 'Brytenwally/mod-playerbots-COAFTA'
+    Branch      = 'coa'
     Host        = '127.0.0.1'
     Port        = 3306
     User        = 'acore'
@@ -262,6 +263,8 @@ try {
     }
     $applied = Get-Applied $pb
     foreach ($f in (Get-SqlFiles (Join-Path $sql 'playerbots/updates'))) { Apply-File $pb $f 'RELEASED' $applied -Track }
+    # Rotations, chat lines and other data of the CoA classes. They come after the updates, as in the worldserver.
+    foreach ($f in (Get-SqlFiles (Join-Path $sql 'playerbots/custom'))) { Apply-File $pb $f 'CUSTOM' $applied -Track }
 
     # --- world and characters -------------------------------------------------
     foreach ($pair in @(@($Settings.WorldDb, 'world'), @($Settings.CharactersDb, 'characters'))) {

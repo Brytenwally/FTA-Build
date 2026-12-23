@@ -1,7 +1,7 @@
 name: build
 
 # Builds the From The Ashes server: AzerothCore_FTA (core + NPCbots + custom modules)
-# with mod-playerbots-FTA placed in modules/mod-playerbots and COA-classes-FTA
+# with mod-playerbots-COAFTA (SquidBots) placed in modules/mod-playerbots and COA-classes-FTA
 # (the Conquest of Azeroth classes) in modules/mod-coa-classes.
 #
 # - Every push to main (except Markdown-only changes) and every manual run builds Windows.
@@ -20,8 +20,8 @@ on:
         description: 'AzerothCore_FTA branch, tag or commit'
         default: 'main'
       module_ref:
-        description: 'mod-playerbots-FTA branch, tag or commit'
-        default: 'master'
+        description: 'mod-playerbots-COAFTA branch, tag or commit'
+        default: 'coa'
       coa_ref:
         description: 'COA-classes-FTA branch, tag or commit'
         default: 'main'
@@ -49,9 +49,9 @@ permissions:
 
 env:
   CORE_REPO: Brytenwally/AzerothCore_FTA
-  MODULE_REPO: Brytenwally/mod-playerbots-FTA
+  MODULE_REPO: Brytenwally/mod-playerbots-COAFTA
   CORE_REF: ${{ inputs.core_ref || github.event.client_payload.core_ref || 'main' }}
-  MODULE_REF: ${{ inputs.module_ref || github.event.client_payload.module_ref || 'master' }}
+  MODULE_REF: ${{ inputs.module_ref || github.event.client_payload.module_ref || 'coa' }}
   COA_REPO: Brytenwally/COA-classes-FTA
   COA_REF: ${{ inputs.coa_ref || github.event.client_payload.coa_ref || 'main' }}
 
