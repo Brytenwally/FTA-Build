@@ -258,8 +258,11 @@ try {
         Say '  Empty database: applying base files.'
         foreach ($f in (Get-SqlFiles (Join-Path $sql 'playerbots/base'))) { Apply-File $pb $f 'RELEASED' @{} }
     }
-    foreach ($t in 'updates', 'updates_include') {
-        if (-not (Test-Table $pb $t)) { Apply-File $pb (Get-Item (Join-Path $sql "playerbots/base/$t.sql")) 'RELEASED' @{} }
+    else {
+        # Filled by another playerbots version: add the tables that one did not have. Existing tables are kept.
+        foreach ($f in (Get-SqlFiles (Join-Path $sql 'playerbots/base'))) {
+            if (-not (Test-Table $pb $f.BaseName)) { Apply-File $pb $f 'RELEASED' @{} -IsBase }
+        }
     }
     $applied = Get-Applied $pb
     foreach ($f in (Get-SqlFiles (Join-Path $sql 'playerbots/updates'))) { Apply-File $pb $f 'RELEASED' $applied -Track }
