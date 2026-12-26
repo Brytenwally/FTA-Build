@@ -38,6 +38,12 @@ $Settings = [ordered]@{
     PlayerbotsDb= 'acore_playerbots'
     MySqlExe    = ''   # leave empty to search PATH and C:\Program Files\MySQL
 }
+# The CoA classes installer runs this script with the server's own settings and the SQL of its package.
+foreach ($o in @(@('Host', 'FTA_DB_HOST'), @('Port', 'FTA_DB_PORT'), @('User', 'FTA_DB_USER'), @('WorldDb', 'FTA_DB_WORLD'),
+                 @('CharactersDb', 'FTA_DB_CHARACTERS'), @('PlayerbotsDb', 'FTA_DB_PLAYERBOTS'))) {
+    $value = [Environment]::GetEnvironmentVariable($o[1])
+    if ($value) { $Settings[$o[0]] = $value }
+}
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'   # makes Invoke-WebRequest much faster
@@ -237,16 +243,19 @@ try {
         if ((Get-Count "SELECT COUNT(*) FROM information_schema.SCHEMATA WHERE SCHEMA_NAME='$db'") -eq 0) { Fail "Database '$db' does not exist. Set up the core databases first, or fix the name in `$Settings." }
     }
 
-    # Download
-    $zipUrl = "https://github.com/$($Settings.Repo)/archive/refs/heads/$($Settings.Branch).zip"
-    $zip = Join-Path $work 'module.zip'
-    Say ''
-    Say "  Downloading $zipUrl ..."
-    Invoke-WebRequest -Uri $zipUrl -OutFile $zip -UseBasicParsing
-    Expand-Archive -Path $zip -DestinationPath $work -Force
-    $sql = Get-ChildItem -Path $work -Directory | ForEach-Object { Join-Path $_.FullName 'data/sql' } |
-        Where-Object { Test-Path $_ } | Select-Object -First 1
-    if (-not $sql) { Fail 'The download has no data/sql folder.' }
+    if ($env:FTA_SQL_DIR) { $sql = $env:FTA_SQL_DIR }  # SQL that is already here (the data/sql folder of the module)
+    else {
+        # Download
+        $zipUrl = "https://github.com/$($Settings.Repo)/archive/refs/heads/$($Settings.Branch).zip"
+        $zip = Join-Path $work 'module.zip'
+        Say ''
+        Say "  Downloading $zipUrl ..."
+        Invoke-WebRequest -Uri $zipUrl -OutFile $zip -UseBasicParsing
+        Expand-Archive -Path $zip -DestinationPath $work -Force
+        $sql = Get-ChildItem -Path $work -Directory | ForEach-Object { Join-Path $_.FullName 'data/sql' } |
+            Where-Object { Test-Path $_ } | Select-Object -First 1
+    }
+    if (-not $sql -or -not (Test-Path -LiteralPath $sql)) { Fail 'No data/sql folder of the playerbots module found.' }
 
     # --- acore_playerbots -----------------------------------------------------
     $pb = $Settings.PlayerbotsDb

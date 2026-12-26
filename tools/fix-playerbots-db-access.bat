@@ -28,6 +28,10 @@ $Settings = [ordered]@{
     PlayerbotsDb = 'acore_playerbots'
     Port         = 3306
 }
+# Set by the CoA classes installer, from the server's own settings.
+if ($env:FTA_DB_USER) { $Settings.User = $env:FTA_DB_USER }
+if ($env:FTA_DB_PLAYERBOTS) { $Settings.PlayerbotsDb = $env:FTA_DB_PLAYERBOTS }
+if ($env:FTA_DB_PORT) { $Settings.Port = [int]$env:FTA_DB_PORT }
 
 $ErrorActionPreference = 'Stop'
 function Say([string]$Text, [string]$Color = 'Gray') { Write-Host $Text -ForegroundColor $Color }
