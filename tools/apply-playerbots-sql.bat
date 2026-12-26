@@ -219,8 +219,10 @@ Say '  FTA - apply playerbots SQL' Cyan
 Say '  --------------------------' Cyan
 $Settings.GetEnumerator() | Where-Object { $_.Key -ne 'MySqlExe' } | ForEach-Object { Say ("  {0,-13} {1}" -f $_.Key, $_.Value) }
 Say ''
-Say '  (Edit the $Settings block at the top of this file to change these.)' DarkGray
-Say '  Make a backup of your databases first if they hold anything you care about.' Yellow
+if (-not $env:FTA_SQL_DIR) {
+    Say '  (Edit the $Settings block at the top of this file to change these.)' DarkGray
+    Say '  Make a backup of your databases first if they hold anything you care about.' Yellow
+}
 Say ''
 
 $script:MySql = Find-MySql

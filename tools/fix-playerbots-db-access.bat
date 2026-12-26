@@ -114,7 +114,7 @@ try {
         Fail 'The grant did not complete. Your databases were not changed beyond what is listed above.'
     }
     Say "  Done: $db exists and '$user' has full rights on it." Green
-    Say '  Start the launcher again, then run apply-playerbots-sql.bat.' Green
+    if (-not $env:FTA_SQL_DIR) { Say '  Start the launcher again, then run apply-playerbots-sql.bat.' Green }
 }
 finally {
     Remove-Item -Recurse -Force -Path $work -ErrorAction SilentlyContinue
