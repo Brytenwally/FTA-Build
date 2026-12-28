@@ -2,7 +2,7 @@ name: build
 
 # Builds the From The Ashes server: AzerothCore_FTA (core + NPCbots + custom modules)
 # with mod-playerbots-COAFTA (SquidBots) placed in modules/mod-playerbots and COA-classes-FTA
-# (the Conquest of Azeroth classes) in modules/mod-coa-classes.
+# (the Conquest of Azeroth classes) in modules/mod-coa-classes, and mod-10-man-world (off until its config file exists).
 #
 # - Every push to main (except Markdown-only changes) and every manual run builds Windows.
 #   Linux is off for now: only a manual run with "linux" ticked builds it.
@@ -25,6 +25,9 @@ on:
       coa_ref:
         description: 'COA-classes-FTA branch, tag or commit'
         default: 'main'
+      tmw_ref:
+        description: 'mod-10-man-world branch, tag or commit'
+        default: 'master'
       linux:
         description: 'Also build Linux (off for now: the project targets Windows)'
         type: boolean
@@ -54,6 +57,8 @@ env:
   MODULE_REF: ${{ inputs.module_ref || github.event.client_payload.module_ref || 'coa' }}
   COA_REPO: Brytenwally/COA-classes-FTA
   COA_REF: ${{ inputs.coa_ref || github.event.client_payload.coa_ref || 'main' }}
+  TMW_REPO: Brytenwally/mod-10-man-world
+  TMW_REF: ${{ inputs.tmw_ref || github.event.client_payload.tmw_ref || 'master' }}
 
 jobs:
   linux:
@@ -88,6 +93,13 @@ jobs:
           repository: ${{ env.COA_REPO }}
           ref: ${{ env.COA_REF }}
           path: core/modules/mod-coa-classes
+
+      - name: Checkout mod-10-man-world
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.TMW_REPO }}
+          ref: ${{ env.TMW_REF }}
+          path: core/modules/mod-10-man-world
 
       - name: Checkout build scripts
         uses: actions/checkout@v4
@@ -176,6 +188,13 @@ jobs:
           repository: ${{ env.COA_REPO }}
           ref: ${{ env.COA_REF }}
           path: core/modules/mod-coa-classes
+
+      - name: Checkout mod-10-man-world
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.TMW_REPO }}
+          ref: ${{ env.TMW_REF }}
+          path: core/modules/mod-10-man-world
 
       - name: Checkout build scripts
         uses: actions/checkout@v4
@@ -283,5 +302,5 @@ jobs:
           tag="${GITHUB_REF_NAME}"
           case "$GITHUB_REF" in refs/tags/*) ;; *) tag="build-$(date -u +%Y%m%d)-${GITHUB_RUN_NUMBER}" ;; esac
           gh release create "$tag" --repo "$GITHUB_REPOSITORY" --title "FTA server $tag" \
-            --notes "Core: $CORE_REPO@$CORE_REF, playerbots: $MODULE_REPO@$MODULE_REF" \
+            --notes "Core: $CORE_REPO@$CORE_REF, playerbots: $MODULE_REPO@$MODULE_REF, CoA classes: $COA_REPO@$COA_REF, 10 Man World: $TMW_REPO@$TMW_REF" \
             FTA-server-*
