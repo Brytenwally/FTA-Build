@@ -7,7 +7,8 @@ Builds the From The Ashes server on GitHub Actions:
 `modules/mod-coa-classes`, and [mod-10-man-world](https://github.com/Brytenwally/mod-10-man-world) in
 `modules/mod-10-man-world` (it does nothing until its config file is installed), and
 [mod-dungeon-clear](https://github.com/Brytenwally/mod-dungeon-clear) in `modules/mod-dungeon-clear` (tank bots that lead a
-dungeon; `scripts/prepare-dungeon-clear.py` adapts it).
+dungeon; `scripts/prepare-dungeon-clear.py` adapts it) and [mod-bonusloot](https://github.com/Brytenwally/mod-bonusloot) in
+`modules/mod-bonusloot` (extra items from dungeon and raid bosses).
 
 ## Running a build
 

@@ -15,6 +15,7 @@ feature branches or pull requests.
 - [COA-classes-FTA](https://github.com/Brytenwally/COA-classes-FTA) (`main`): the Conquest of Azeroth classes 12 to 32, built in `modules/mod-coa-classes`.
 - [mod-10-man-world](https://github.com/Brytenwally/mod-10-man-world) (`master`): raids of 10 in dungeons and battlegrounds, off until its `.conf` exists.
 - [mod-dungeon-clear](https://github.com/Brytenwally/mod-dungeon-clear) (`coa`): Dungeon Clear, tank bots that lead a dungeon. An unchanged copy of the SquidBots author's module: never edit it for FTA.
+- [mod-bonusloot](https://github.com/Brytenwally/mod-bonusloot) (`main`): dungeon and raid bosses drop extra items. Our own module; settings `ModBonusLoot.*` (FTA's own `BonusLoot.*` is something else).
 - [FTA-Build](https://github.com/Brytenwally/FTA-Build) (`main`): GitHub Actions that build all of them together and publish releases.
 - [azerothcore-wotlk-coa](https://github.com/Brytenwally/azerothcore-wotlk-coa): the CoA source, read-only (never push).
 
@@ -37,7 +38,7 @@ The full project notes (rules, class IDs, data pipeline, CI, the user's PC) are 
 - `.github/workflows/build.yml`: Windows only for now (MSVC 2022; build errors listed in the run summary,
   `build-log-windows` artifact), then a release when asked. Linux (clang, ccache) is off: the project targets
   Windows; a manual run with `inputs[linux]=true` still builds it. Inputs: `linux`, `windows`, `release`,
-  `core_ref`, `module_ref`, `coa_ref`, `tmw_ref` (mod-10-man-world), `dc_ref` (mod-dungeon-clear). A new run cancels older ones, and a push to this repo starts a run
+  `core_ref`, `module_ref`, `coa_ref`, `tmw_ref` (mod-10-man-world), `dc_ref` (mod-dungeon-clear), `bl_ref` (mod-bonusloot). A new run cancels older ones, and a push to this repo starts a run
   (Markdown-only pushes do not), so avoid pushing here while a build you need is running.
 - Start a run: `gh api -X POST repos/Brytenwally/FTA-Build/actions/workflows/build.yml/dispatches -f ref=main -f 'inputs[windows]=true'`
   (add `-f 'inputs[release]=true'` for a release; give the refs as full 40-character commit ids, so that later pushes don't matter; COA-classes-FTA's `make-package.bat` downloads the latest
