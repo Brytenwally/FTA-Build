@@ -5,7 +5,9 @@ Builds the From The Ashes server on GitHub Actions:
 [mod-playerbots-COAFTA](https://github.com/Brytenwally/mod-playerbots-COAFTA) (SquidBots) in `modules/mod-playerbots` and
 [COA-classes-FTA](https://github.com/Brytenwally/COA-classes-FTA) (the Conquest of Azeroth classes) in
 `modules/mod-coa-classes`, and [mod-10-man-world](https://github.com/Brytenwally/mod-10-man-world) in
-`modules/mod-10-man-world` (it does nothing until its config file is installed).
+`modules/mod-10-man-world` (it does nothing until its config file is installed), and
+[mod-dungeon-clear](https://github.com/Brytenwally/mod-dungeon-clear) in `modules/mod-dungeon-clear` (tank bots that lead a
+dungeon; `scripts/prepare-dungeon-clear.py` adapts it).
 
 ## Running a build
 

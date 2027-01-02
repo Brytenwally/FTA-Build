@@ -2,7 +2,8 @@ name: build
 
 # Builds the From The Ashes server: AzerothCore_FTA (core + NPCbots + custom modules)
 # with mod-playerbots-COAFTA (SquidBots) placed in modules/mod-playerbots and COA-classes-FTA
-# (the Conquest of Azeroth classes) in modules/mod-coa-classes, and mod-10-man-world (off until its config file exists).
+# (the Conquest of Azeroth classes) in modules/mod-coa-classes, mod-10-man-world (off until its config file exists)
+# and mod-dungeon-clear (bots clear dungeons by themselves), adapted by scripts/prepare-dungeon-clear.py.
 #
 # - Every push to main (except Markdown-only changes) and every manual run builds Windows.
 #   Linux is off for now: only a manual run with "linux" ticked builds it.
@@ -28,6 +29,9 @@ on:
       tmw_ref:
         description: 'mod-10-man-world branch, tag or commit'
         default: 'master'
+      dc_ref:
+        description: 'mod-dungeon-clear branch, tag or commit'
+        default: 'coa'
       linux:
         description: 'Also build Linux (off for now: the project targets Windows)'
         type: boolean
@@ -59,6 +63,8 @@ env:
   COA_REF: ${{ inputs.coa_ref || github.event.client_payload.coa_ref || 'main' }}
   TMW_REPO: Brytenwally/mod-10-man-world
   TMW_REF: ${{ inputs.tmw_ref || github.event.client_payload.tmw_ref || 'master' }}
+  DC_REPO: Brytenwally/mod-dungeon-clear
+  DC_REF: ${{ inputs.dc_ref || github.event.client_payload.dc_ref || 'coa' }}
 
 jobs:
   linux:
@@ -101,10 +107,20 @@ jobs:
           ref: ${{ env.TMW_REF }}
           path: core/modules/mod-10-man-world
 
+      - name: Checkout mod-dungeon-clear
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.DC_REPO }}
+          ref: ${{ env.DC_REF }}
+          path: core/modules/mod-dungeon-clear
+
       - name: Checkout build scripts
         uses: actions/checkout@v4
         with:
           path: fta-build
+
+      - name: Adapt mod-dungeon-clear
+        run: python fta-build/scripts/prepare-dungeon-clear.py core/modules/mod-dungeon-clear
 
       - name: Install dependencies
         run: |
@@ -196,10 +212,20 @@ jobs:
           ref: ${{ env.TMW_REF }}
           path: core/modules/mod-10-man-world
 
+      - name: Checkout mod-dungeon-clear
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.DC_REPO }}
+          ref: ${{ env.DC_REF }}
+          path: core/modules/mod-dungeon-clear
+
       - name: Checkout build scripts
         uses: actions/checkout@v4
         with:
           path: fta-build
+
+      - name: Adapt mod-dungeon-clear
+        run: python fta-build/scripts/prepare-dungeon-clear.py core/modules/mod-dungeon-clear
 
       - name: Cache Boost and MySQL
         uses: actions/cache@v4
@@ -306,5 +332,5 @@ jobs:
           tag="${GITHUB_REF_NAME}"
           case "$GITHUB_REF" in refs/tags/*) ;; *) tag="build-$(date -u +%Y%m%d)-${GITHUB_RUN_NUMBER}" ;; esac
           gh release create "$tag" --repo "$GITHUB_REPOSITORY" --title "FTA server $tag" \
-            --notes "Core: $CORE_REPO@$CORE_REF, playerbots: $MODULE_REPO@$MODULE_REF, CoA classes: $COA_REPO@$COA_REF, 10 Man World: $TMW_REPO@$TMW_REF" \
+            --notes "Core: $CORE_REPO@$CORE_REF, playerbots: $MODULE_REPO@$MODULE_REF, CoA classes: $COA_REPO@$COA_REF, 10 Man World: $TMW_REPO@$TMW_REF, Dungeon Clear: $DC_REPO@$DC_REF" \
             FTA-server-*
